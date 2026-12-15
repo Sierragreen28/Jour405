@@ -1,58 +1,146 @@
-FINAL PROJECT TESTS I CAN RUN: 
+FINAL PROJECT
+NAME: SIERRA GREEN 
 
-looking back at previous homework I think if i wanted to compare selectivity rates between different years at the same school doing a rate and percentage change tests similar to the Maryland City Crime data would work. When comparing various schools to one another Spotifty songs danceability assignment could be helpful. Similarly to danceability, selectivity would have certain criteria programmed into the code that would give me a selectivity score. I would also be able to use a distribution chart to see visually see the difference between schools. 
+#introduction 
+I want to see how selective The University of Maryland, Colleg Park is compared to other Big Ten schools in the County. I also wanted to see if the selectivity rates have increased or decreased in recent years, essentially is UMD harder to get into every year. My study is done by taking data from ten years across big ten schools and using it to rank them and use Z-Score to analyze how far Maryland is from the Big Ten Conference average. I also use percentage change to track Maryland's selectivity rate over the years. Selectivity is calculated by acceptance rate alone in this study and no other factor. 
 
-I also asked ChatGPT to see if they had any other ideas of good tests that could be run. 
+My thesis: The University of Maryland is more selective than other Big Ten schools and has become increasingly more selective over the years. 
 
-me: "What would be the best type of tests to run if you want to find the selectivity of Universities admissions compared to one another in Rstudio?" 
-
-Response: "If your goal is to determine whether some universities are more selective in admissions than others, I would recommend using a combination of descriptive statistics, ANOVA, and post-hoc comparisons in RStudio.
-The best statistical test depends on what you want to prove, but ANOVA would be a good starting point if you're comparing several universities." 
-
-Basically another alternative would be ANOVA, which would help compare selectivity amungst universities and amungst multiple years. This is the code they suggested I use: 
-
-anova_model <- aov(Acceptance_Rate ~ University, data = admissions)
-
-summary(anova_model)
-
+### Task 1: Load the tidyverse
 ```{r}
 library(tidyverse)
-```
-```{r}
-BigTen_selectivity <- read_csv (https://badgerswire.usatoday.com/story/sports/college/badgers/2026/07/18/2026-27-big-ten-acceptance-rate/90896739007/)
+#install.packages("janitor")
+library(janitor)
+``` 
 
-```
-This has data from 2026 on the admission selectivity of Big Ten compared to one another. Amoungst the 18 schools, outside of Northwestern which is private, the most selective school is UCLA with a 9% aceptance rate. Maryland is around the middle of the pack, tied with the University of Wisconsin Madison at 8th with a 45% aceptence rate. 
+### Task 2: Load the data 
 
+IPEDS Admissions (ADM) allows you to  see statistical tables and data trends from a variety of Universities. It counts first-time degree/certificate-seeking
+undergraduate applicants, offers of admission, and enrolled students. The
+federal definition includes full-time and part-time students, early action
+and early decision, and students who started in the preceding summer.
+It does not measure graduate or transfer admission. 
 
-```{r}
-Common_data <- read_csv (CDS_2025-2026)
-```
+One row per university and entering fall year: 50 universities x 10 years = 500 rows. 
 
-The common data set from 2025-26 academic calender which is UMD specific and has years on data from before. It also shows the number of first year students admitted each year, and compares it to the number of transfer students as well. For example 33095 male students applies and 14151 got in, while 34006 women applied and 16067 got in. So the data is also broken down into different categories like gender and race to farther understand the data. 
-
-```{r}
-IPEDS_data <- read_csv (https://nces.ed.gov/ipeds/)
-```
-IPEDS allows you to  see statistical tables and data trends from a variety of Universities, and compare whatever statistics. 
-
-Tests to run: 
-```{r}
-BigTen_selectivity <- read_csv (Book(Universities_acceptance))
-```
-* I have the CSV file downloaded but it won't let me download it into Rstudio, it says it's on read only 
+Acceptance rate = 100 x ADMSSN / APPLCN.
+Yield rate = 100 x ENRLT / ADMSSN.
+Rate columns are numeric percentages on a 0-100 scale: 44.794858 means
+44.794858%, not 0.44794858%. 
 
 ```{r}
-mean(data$Acceptance_Rate)
-median(data$Acceptance_Rate)
-sd(data$Acceptance_Rate)
-summary(data$Acceptance_Rate)
+Acceptance <- read_csv("https://raw.githubusercontent.com/dwillis/jour405/refs/heads/main/data/ipeds_flagship_admissions_2015_2024.csv")
 ```
-These are other useful tests to get an idea of big ten schools in general. From there I can make a histogram or chart to see the data 
-```{r}
-anova_model <- aov(Acceptance_Rate ~ University, data = admissions)
 
-summary(anova_model)
+### Task 3: Use janitor to clean up the column names
+
+495 rows have an acceptance rate; five retain missing values as empty fields, I need to clean those up to get conclusive results. 
+
+```{r}
+Acceptance <- Acceptance |> clean_names() 
 ```
-This would be used to compare schools selectivity 
-I also need to find the data on Maryland's acceptance rates from over the years, to see if it has increased or decreased because the data I found in from 2024 
+
+### Task 4: Rank Acceptance Rates 
+
+Rank the acceptance rates between different schools and each year represented between 2015-2024 individually from lowest acceptance rate to highest. This helps to order the data simply biased on acceptance to see the most selective to least selective and what year that data came from, also to see where the University of Maryland places. 
+
+```{r}
+acceptance_rate_pct <- Acceptance %>%
+  mutate(
+    acceptance_rate_pct = (admitted / applicants) * 100
+  ) %>%
+  select(institution, fall_year, acceptance_rate_pct) %>%
+  arrange(institution, fall_year)
+```
+
+### Task 5: Describe the Rates
+
+The lowest acceptance rate was from the University of California-Berkeley for the 2024 year, which was 10.9%. What's interesting is that UC Berkeley holds the top five spots across the ten years collected. UC Berkeley 2024 was the most selective followed by UC Berkeley 2022,2023,2021 and 2018. The difference between those years was actually pretty large almost a 3% change. After the top five spots from UC Berkeley it was North Carolina 2024, University of Michigan-Ann Arbor 2024, UC Berkeley 2019 and then the University of Virginia-Main Campus 2024 and 2023. One common denominator amongst these most selective schools is that 2024 was their most selective year. The highest that The University of Maryland Placed was 69th from the 2019 acceptance year with a 44% acceptance rate. The school with the largest acceptance rate was the University of South Dakota from 2022 with a nearly 100% acceptance rate. 
+
+### Task 6: Percentage change 
+
+I'm creating a new dataframe called `acceptance_change`. This shows the rate of selectivity from 2024 to 2025 to see what the change between those years looks like, and if the schools have gotten more or less selective. 
+
+```{r}
+acceptance_change <- acceptance_rate_pct %>%
+  group_by(institution) %>%
+  summarize(
+    rate_2015 = acceptance_rate_pct[fall_year == 2015][1],
+    rate_2024 = acceptance_rate_pct[fall_year == 2024][1],
+    .groups = "drop"
+  ) %>%
+  mutate(
+    percentage_change = 
+      ((rate_2024 - rate_2015) / rate_2015) * 100
+  ) %>%
+  arrange(percentage_change)
+```
+
+### Task 7: Describe Percentage change 
+
+The Percent change data was all over the place. Positive percent change means that the school's acceptance rate increased and therefore became less selective, while the negative percentage change signifies that the schools have become more selective and have lower rates of acceptance from year to year. The largest positive percent change was 78.9% for the University of Minnesota-Twin Cities, which went from a 44.6% to a 79.7% acceptance rate. Besides the second highest positive percentage change, that value of 78.9 stands far apart from the numbers that come after it. Third place is 43% which is a more than thirty percent increase. Only 22 schools had negative percentage changes or became more selective. The top of that list being the University of North Carolina at Chapel Hill, which became nearly 50% more selective in 2024 compared to 2015. The University of Maryland was the absolute last school of the 22 that became more selective, with an only -0.1804862 difference which basically means the acceptance rate stayed the same. 
+
+### Task 8: Bar Chart Visualization 
+
+For the Visualization of the percentage change a bar chart works well to show how the schools rates over a decade on a visual level that can help people conceptualize the numbers. 
+
+```{r}
+library(ggplot2)
+
+ggplot(acceptance_change,
+       aes(x = percentage_change,
+           y = reorder(institution, percentage_change))) +
+  geom_col(fill = "steelblue") +
+  geom_vline(xintercept = 0, color = "red",
+             linetype = "dashed") +
+  labs(
+    title = "Percentage Change in University Acceptance Rates",
+    subtitle = "2015–2024",
+    x = "Percentage Change (%)",
+    y = "University"
+  ) +
+  theme_minimal()
+
+```
+### Task 9: Describe Bar Chart 
+
+The dotted red line represents zero, meaning no change in acceptance over a decade. The graph does a good job of visualizing how big the percentage changes are, especially in comparison to one another. The data is pretty split between values pointing towards the left with negative percentage changes, and values pointing to the right which are positive. The Universities are on the Y-axis while the percentage change is on the X-axis. 
+
+### Task 10: z-score 
+
+Calculating the Z-score can show how far away from median a variable is. This statistical technique helps to show how much of an outlier a certian variable is. For this I'm calculating the z-score for the acceptance rate of UMD, using Median and standard deviation to see how far away the acceptance rate of UMD is from other Universities.  
+
+```{r}
+median_acceptance <- acceptance_rate_pct %>%
+  filter(fall_year == 2024) %>%
+  summarize(median_rate = median(acceptance_rate_pct, na.rm = TRUE)) %>%
+  pull(median_rate)
+
+sd_acceptance <- acceptance_rate_pct %>%
+  filter(fall_year == 2024) %>%
+  summarize(sd_rate = sd(acceptance_rate_pct, na.rm = TRUE)) %>%
+  pull(sd_rate)
+
+umd_zscore <- acceptance_rate_pct %>%
+  filter(
+    fall_year == 2024,
+    institution == "University of Maryland-College Park"
+  ) %>%
+  mutate(
+    z_score = (acceptance_rate_pct - median_acceptance) / sd_acceptance
+  )
+```
+
+### Task 11: Describe Z-score
+
+The median acceptance is 74.3% and the Standard Deviation acceptance is 24.9. The University of Maryland-College Park Z-score is -1.185627. This means that the median acceptance rate is 74% and the University of Maryland is below that, making it selective than the typical school represented in this data, or a flagship university. The Standard Deviation is also really big meaning the the acceptance rates vary a lot amongst the schools represented. In 2024 the University of Maryland's acceptance falls more than a standard deviation away from the median, meaning it is relatively more selective. The z-score is larger than one, meaning that it is statistically significant but not extremely weird. 
+### Task 12: Story Pitch 
+
+The University of Maryland, College Park is in the middle of all flagship Universities biased on acceptance rate. Looking at data from 50 Universities between 2015 to 2024, Maryland is somewhere in the middle with an acceptance rate of 44.8%. The average acceptance rate between the 50 represented schools is 74%, but the rates vary a lot. The Most selective University is th University of California Berkeley with a less than 11% acceptance rate. While the least selective school was the University of South Dakota with a neary 100% acceptance rate. The acceptance rates also saw large changes between the start and the end of the decade. Looking at the data, a lot of the most selective schools had their lowest acceptance rate in 2024. Although the University of Maryland only got slightly more selective from 2015 to 2024.  
+
+A major issue with this story is that the UMD data itself changes what group it is coming from, which could have significant changes to the findings. From 2015 to 2020 UMD defines its newer first-time group as including new freshmen, Freshmen Connection, and new Applied Agriculture students. While starting in 2021 the new freshman group excludes excludes Freshmen Connection and Applied Agriculture. This means that essentially the group of students applying "applicants" is not aligned, and for the data to be more accurate has to be separated into groups before and after the change. 
+
+The first step in the reporting plan would be to focus on one school, the University of Maryland for example and compare it with all of the other data to make a more appealing headline. Then to have a story with quotes or personal anecdotal stories from accepted students over various years, denied students over various years and even students applying, to add depth. 
+
+
+
